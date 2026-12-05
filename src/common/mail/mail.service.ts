@@ -130,6 +130,34 @@ export class MailService {
     return data;
   }
 
+  /** A jnaugusto.com contact-form inquiry. Reply-to is the visitor, so replying from Gmail reaches them. */
+  async sendContactInquiry(opts: { name: string; email: string; company?: string; type: string; goals: string }) {
+    if (!this.resend) {
+      this.logger.warn('RESEND_API_KEY not configured — skipping contact inquiry');
+      return null;
+    }
+    const escape = (s = '') =>
+      s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const line = (k: string, v?: string) => (v ? `<p style="margin:0 0 6px;"><b>${k}:</b> ${escape(v)}</p>` : '');
+    const oneLine = (s: string) => s.replace(/[\r\n]+/g, ' ').trim();
+    const { data, error } = await this.resend.emails.send({
+      from: env.CONTACT_FROM,
+      to: env.CONTACT_FORWARD_TO,
+      replyTo: opts.email,
+      subject: `[jnaugusto] ${oneLine(opts.type)} — ${oneLine(opts.name)}`,
+      html:
+        line('Name', opts.name) + line('Email', opts.email) + line('Company', opts.company) + line('Project', opts.type) +
+        `<hr style="border:none;border-top:1px solid #eee;margin:12px 0;"/><pre style="white-space:pre-wrap;font-family:sans-serif;">${escape(opts.goals)}</pre>`,
+      text: `Name: ${opts.name}\nEmail: ${opts.email}\nCompany: ${opts.company ?? ''}\nProject: ${opts.type}\n\n${opts.goals}`,
+    });
+    if (error) {
+      this.logger.error(`Resend failed to send contact inquiry: ${JSON.stringify(error)}`);
+      return null;
+    }
+    this.logger.log(`Contact inquiry sent (id: ${data?.id})`);
+    return data;
+  }
+
   // ── Private helpers ────────────────────────────────────────────────────────
 
   /**
