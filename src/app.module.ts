@@ -2,7 +2,10 @@ import { ExpressAdapter } from '@bull-board/express';
 import { BullBoardModule } from '@bull-board/nestjs';
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
+import { ClientThrottlerGuard } from './common/guards/client-throttler.guard';
+import { queuesAuth } from './common/queues-auth';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
@@ -33,7 +36,9 @@ import { ReportsModule } from './reports/reports.module';
 
 @Module({
   imports: [
-    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 60 }]),
+    // Every route: 120 requests a minute per visitor. Costly routes set tighter limits with @Throttle.
+    // ponytail: counters live in memory, so they reset on restart; move to Redis storage if this runs on several instances
+    ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 120 }]),
     BullModule.forRoot({
       connection: {
         host: env.REDIS_HOST,
@@ -46,6 +51,7 @@ import { ReportsModule } from './reports/reports.module';
     BullBoardModule.forRoot({
       route: '/queues',
       adapter: ExpressAdapter,
+      middleware: queuesAuth,
     }),
     CommonModule,
     MailModule,
@@ -74,6 +80,6 @@ import { ReportsModule } from './reports/reports.module';
   ],
 
   controllers: [AppController],
-  providers: [AppService],
+  providers: [AppService, { provide: APP_GUARD, useClass: ClientThrottlerGuard }],
 })
 export class AppModule {}

@@ -1,3 +1,4 @@
+import { SkipThrottle } from '@nestjs/throttler';
 import {
   Controller,
   Headers,
@@ -66,6 +67,7 @@ export class InboundController {
 
   @Public()
   @Post('resend-inbound')
+  @SkipThrottle()
   @HttpCode(200)
   async handle(
     @Req() req: RawBodyRequest<Request>,

@@ -1,3 +1,4 @@
+import { Throttle } from '@nestjs/throttler';
 import {
   Controller,
   Post,
@@ -35,6 +36,7 @@ export class DriveController {
   constructor(private readonly driveService: DriveService) {}
 
   @Post('upload')
+  @Throttle({ default: { limit: 5, ttl: 3_600_000 } })
   @ApiOperation({
     summary: 'Upload one or more images to Google Drive (auto-converts HEIC/HEIF/WebP → JPG)',
   })
@@ -69,6 +71,7 @@ export class DriveController {
   }
 
   @Post('upload/progress')
+  @Throttle({ default: { limit: 5, ttl: 3_600_000 } })
   @ApiOperation({ summary: 'Upload multiple images with SSE progress stream' })
   @ApiConsumes('multipart/form-data')
   @ApiBody({

@@ -1,6 +1,6 @@
-import { Body, Controller, Logger, Post, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Logger, Post, Res } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { Throttle } from '@nestjs/throttler';
 import { Public } from '@thallesp/nestjs-better-auth';
 import type { Response } from 'express';
 import { ChatMessageDto } from './dto/chat-message.dto';
@@ -8,7 +8,6 @@ import { ChatService } from './chat.service';
 
 @ApiTags('chat')
 @Controller('chat')
-@UseGuards(ThrottlerGuard)
 export class ChatController {
   private readonly logger = new Logger(ChatController.name);
   constructor(private readonly chatService: ChatService) {}

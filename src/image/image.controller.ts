@@ -1,3 +1,4 @@
+import { Throttle } from '@nestjs/throttler';
 import {
   BadRequestException,
   Body,
@@ -47,6 +48,7 @@ export class ImageController {
   }
 
   @Post('ocr')
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @ApiOperation({ summary: 'Extract text from an image using OCR (Tesseract)' })
   @ApiConsumes('multipart/form-data')
   @ApiBody({
@@ -79,6 +81,7 @@ export class ImageController {
   }
 
   @Post('compress')
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
   @ApiOperation({
     summary: 'Compress an image and optimize it (Returns Base64 + Metadata)',
   })
@@ -127,6 +130,7 @@ export class ImageController {
   }
 
   @Post('compress/download')
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
   @ApiOperation({ summary: 'Compress an image and download the webp file' })
   @ApiConsumes('multipart/form-data')
   @ApiBody({
@@ -175,6 +179,7 @@ export class ImageController {
   }
 
   @Post('upscale')
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @ApiOperation({
     summary: 'Queue an image upscaling and optimization task',
   })

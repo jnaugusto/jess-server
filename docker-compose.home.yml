@@ -1,0 +1,60 @@
+# Home-server stack (replaces Railway). Nothing is published on host ports;
+# the cloudflared container is the only way in from the internet.
+name: jess
+services:
+  db:
+    build: ./postgres            # postgres:17-alpine with wal_level=logical for PowerSync
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: jess
+      POSTGRES_PASSWORD: ${PG_PASSWORD}
+      POSTGRES_DB: jess_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init-powersync-db.sh:/docker-entrypoint-initdb.d/00-init-powersync-db.sh
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jess -d jess_db"]
+      interval: 10s
+      retries: 10
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+
+  powersync:
+    image: journeyapps/powersync-service:latest
+    restart: unless-stopped
+    command: ["start", "-r", "unified"]
+    environment:
+      POWERSYNC_CONFIG_PATH: /config/config.yaml
+    volumes:
+      - ./config/powersync.home.yaml:/config/config.yaml:ro
+    depends_on:
+      db: { condition: service_healthy }
+
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_OPTIONS: --experimental-require-module
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_started }
+    ports:
+      - "127.0.0.1:3005:3005"    # local debugging only
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: ["tunnel", "--no-autoupdate", "--config", "/etc/cloudflared/config.yml", "run"]
+    volumes:
+      - ./cloudflared:/etc/cloudflared:ro
+    depends_on: [app, powersync]
+
+volumes:
+  postgres_data:
+  redis_data:

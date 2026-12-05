@@ -1,3 +1,4 @@
+import { Throttle } from '@nestjs/throttler';
 import {
   Body,
   Controller,
@@ -30,6 +31,7 @@ export class DriversAuthController {
 
   @Public()
   @Post('sign-in')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @ApiOperation({ summary: 'Driver-only sign-in for the mobile app' })
   @ResponseMessage('Signed in.')
   async signIn(@Body() body: { email: string; password: string }) {

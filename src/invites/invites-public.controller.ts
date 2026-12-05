@@ -1,3 +1,4 @@
+import { Throttle } from '@nestjs/throttler';
 import { Body, Controller, Get, Param, Post, UseGuards, HttpCode, HttpStatus } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Public, Session, type UserSession } from '@thallesp/nestjs-better-auth';
@@ -12,6 +13,7 @@ export class InvitesPublicController {
 
   @Public()
   @Get(':token')
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
   @ApiOperation({ summary: 'Look up invite metadata by token (public)' })
   @ResponseMessage('Invite found.')
   lookup(@Param('token') token: string) {
@@ -25,6 +27,7 @@ export class InvitesPublicController {
    */
   @Public()
   @Post(':token/open')
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Mark invite as opened (invite link clicked)' })
   @ResponseMessage('Invite opened.')
@@ -38,6 +41,7 @@ export class InvitesPublicController {
    */
   @Public()
   @Post('check-email')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Check email status for app login flow' })
   @ResponseMessage('Email status resolved.')
@@ -47,6 +51,7 @@ export class InvitesPublicController {
 
   @Public()
   @Post(':token/register')
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @ApiOperation({ summary: 'Create an account and accept the invite in one step (new drivers)' })
   @ResponseMessage('Account created and invite accepted.')
   register(
@@ -57,6 +62,7 @@ export class InvitesPublicController {
   }
 
   @Post(':token/accept')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @ApiBearerAuth()
   @UseGuards(AuthGuard)
   @ApiOperation({ summary: 'Accept an invite (requires auth as the accepting user)' })

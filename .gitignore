@@ -69,3 +69,7 @@ thumbs.db
 
 # Claude Code local config
 .claude/
+
+# Home server: generated config with the database password, and Cloudflare Tunnel credentials
+config/powersync.home.yaml
+cloudflared/

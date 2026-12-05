@@ -1,3 +1,4 @@
+import { Throttle } from '@nestjs/throttler';
 import {
   Body,
   Controller,
@@ -23,6 +24,7 @@ export class PdfController {
   constructor(private readonly pdfService: PdfService) {}
 
   @Post('generate')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @ApiOperation({ summary: 'Queue a PDF generation task' })
   @ResponseMessage('PDF generation queued.')
   async generatePdf(@Body() generatePdfDto: GeneratePdfDto) {
